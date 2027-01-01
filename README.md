@@ -1,83 +1,48 @@
-# Interpretable ML for Breast Cancer Diagnosis
+# Breast cancer classifier that explains itself
 
-Random Forest classifier with SHAP-based explainability, deployed as an
-interactive Streamlit application.
+A Streamlit app that predicts whether a breast tumour is benign or malignant, and shows which measurements pushed each prediction.
 
-**Live demo:** https://breast-cancer-interpretable-ml.streamlit.app
-
-## Overview
-
-A clinical ML model is only useful if a clinician can see *why* it made a
-prediction. This project trains a Random Forest on the Wisconsin Diagnostic
-Breast Cancer dataset (569 samples, 30 features) and pairs it with SHAP
-(SHapley Additive exPlanations) to produce:
-
-- **Global explanations** — which features drive the model across all patients
-- **Local explanations** — why the model classified one specific patient
-  as malignant or benign, shown as a per-prediction waterfall
+**[Open the app](https://breast-cancer-interpretable-ml.streamlit.app)** (it sleeps when nobody uses it, so press the wake button and give it a minute)
 
 ## Results
 
-| Model | ROC-AUC (test) |
+Wisconsin Diagnostic dataset: 569 samples, 30 features, 114 samples held out for testing.
+
+| Model | ROC-AUC on the test set |
 |---|---|
 | Logistic Regression | 0.995 |
 | Random Forest | 0.993 |
 
-**Top predictive features by SHAP (Random Forest):**
-worst perimeter, worst area, worst concave points, worst radius,
-mean concave points.
+The app uses the Random Forest, because SHAP can explain tree models quickly and exactly.
 
-In the SHAP summary plot, high values of these features (large tumor
-measurements) push predictions away from *benign* toward *malignant* —
-the clinically expected direction, and a basic sanity check that the
-model learned something real rather than an artifact.
+## What drives the predictions
 
 ![SHAP summary plot](plots/shap_summary.png)
 
-## A finding worth noting: interpretability methods disagree
+Each dot is one test sample. Class 1 is benign, so dots on the left push towards malignant. The strongest features are worst perimeter, worst area, worst concave points, worst radius and mean concave points. High values (pink) push towards malignant, which is what you would expect for larger, more irregular tumours.
 
-SHAP (TreeExplainer) and permutation importance, run on the *same*
-Random Forest, rank features differently. SHAP puts *worst perimeter* and
-*worst area* at the top; permutation importance surfaces a different
-ordering. This isn't a bug — the two methods measure different things
-(a feature's marginal contribution to each prediction vs. the drop in
-model performance when that feature is shuffled). It raises a real
-question for clinical deployment: **when two accepted attribution methods
-disagree, which should a clinician trust?** That question is the
-direction this project extends into.
+One sample that the model calls malignant. Each bar pulls the chance of benign down, from the average of 0.625 to almost 0:
 
-## Interpretability methods compared
+![SHAP waterfall for one sample](plots/shap_waterfall_sample.png)
 
-- **Permutation importance** — global, model-agnostic feature ranking
-- **SHAP (TreeExplainer)** — per-prediction attributions with direction
-  of effect, grounded in cooperative game theory
+## Run it on your computer
 
-## Run locally
-
-\`\`\`bash
+```bash
+git clone https://github.com/vaishnavi-pandith/breast-cancer-interpretable-ml.git
+cd breast-cancer-interpretable-ml
 pip install -r requirements.txt
 streamlit run app.py
-\`\`\`
+```
 
-## Repo structure
+## Files
 
-\`\`\`
-├── app.py                                  # Streamlit application
-├── Breast_Cancer_Interpretable_ML.ipynb    # full analysis notebook
-├── requirements.txt
-├── runtime.txt                             # pins Python 3.11 for SHAP
-├── plots/                                  # exported SHAP figures
-│   ├── shap_summary.png
-│   └── shap_waterfall_sample.png
-└── README.md
-\`\`\`
+- `app.py`: the Streamlit app
+- `breast_cancer_interpretable_ml.ipynb`: the full analysis
+- `plots/`: the two SHAP charts above
+- `requirements.txt` and `runtime.txt`: package versions and Python 3.11
 
-## Limitations
+## Limits
 
-Single curated dataset; classical models only. Planned extension:
-multimodal fusion with ClinicalBERT for unstructured clinical text,
-carrying the same interpretability question into a transformer setting.
-
-## Disclaimer
-
-Educational project. Not a medical device; not for diagnostic use.
+- It uses one small, clean dataset, so the scores would likely drop on real hospital data.
+- With only 114 test samples, the gap between the two models is too small to matter.
+- This is a student project, not a medical device.
